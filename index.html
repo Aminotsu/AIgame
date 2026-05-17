@@ -1,0 +1,1895 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>克苏鲁的呼唤 - 调查员战斗模拟</title>
+    <style>
+        :root {
+            --bg: #12100e;
+            --panel: #1a1815;
+            --border: #3a3228;
+            --text: #c8bfb0;
+            --text-bright: #e8dcc8;
+            --accent: #7a6a4f;
+            --accent-glow: #9a8a6f;
+            --green: #3d6b35;
+            --green-bright: #5a9a4f;
+            --red: #8b3a3a;
+            --red-bright: #c55050;
+            --gold: #8a7040;
+            --gold-bright: #b89050;
+            --purple: #4a3555;
+            --blue-steel: #4a5568;
+            --log-bg: #0d0b09;
+            --highlight: #2a2520;
+            --font-main: 'Georgia', 'Noto Serif SC', 'STSong', 'SimSun', serif;
+            --font-mono: 'Courier New', 'Noto Sans Mono', monospace;
+            --shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
+            --glow: 0 0 15px rgba(120, 100, 60, 0.3);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: var(--font-main);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 10px;
+            background-image:
+                radial-gradient(ellipse at 20% 10%, rgba(60, 40, 20, 0.15) 0%, transparent 60%),
+                radial-gradient(ellipse at 80% 90%, rgba(30, 50, 30, 0.12) 0%, transparent 60%),
+                radial-gradient(ellipse at 50% 50%, rgba(20, 15, 10, 0.3) 0%, transparent 80%);
+            background-attachment: fixed;
+        }
+
+        .game-container {
+            width: 100%;
+            max-width: 1100px;
+            background: var(--panel);
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            box-shadow: var(--shadow), var(--glow);
+            display: flex;
+            flex-direction: column;
+            gap: 0;
+            overflow: hidden;
+            min-height: 85vh;
+            max-height: 95vh;
+        }
+
+        /* 顶部标题栏 */
+        .header {
+            background: linear-gradient(180deg, #1c1814 0%, #14110e 100%);
+            border-bottom: 2px solid var(--accent);
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .header .title {
+            font-size: 1.4em;
+            font-weight: bold;
+            color: var(--accent-glow);
+            letter-spacing: 2px;
+            text-shadow: 0 0 10px rgba(140, 120, 70, 0.4);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .header .title .icon {
+            font-size: 1.6em;
+        }
+        .run-counter {
+            font-size: 0.85em;
+            color: var(--text);
+            background: var(--highlight);
+            padding: 6px 14px;
+            border-radius: 20px;
+            border: 1px solid var(--border);
+            letter-spacing: 1px;
+            white-space: nowrap;
+        }
+        .run-counter span {
+            color: var(--gold-bright);
+            font-weight: bold;
+            font-size: 1.1em;
+        }
+
+        /* 控制按钮栏 */
+        .controls {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            padding: 8px 16px;
+            background: #14120f;
+            border-bottom: 1px solid var(--border);
+            align-items: center;
+        }
+        .btn {
+            padding: 10px 20px;
+            border: 2px solid var(--border);
+            border-radius: 6px;
+            cursor: pointer;
+            font-family: var(--font-main);
+            font-size: 0.95em;
+            font-weight: bold;
+            letter-spacing: 1px;
+            transition: all 0.2s;
+            background: var(--highlight);
+            color: var(--text-bright);
+            min-width: 70px;
+            text-align: center;
+            user-select: none;
+            position: relative;
+            overflow: hidden;
+        }
+        .btn:hover {
+            border-color: var(--accent-glow);
+            box-shadow: 0 0 12px rgba(140, 110, 60, 0.3);
+            transform: translateY(-1px);
+        }
+        .btn:active {
+            transform: scale(0.96);
+            transition: transform 0.05s;
+        }
+        .btn.start {
+            background: #1e3a1a;
+            border-color: #3d6b35;
+            color: #b8d8b0;
+        }
+        .btn.start:hover {
+            border-color: #5a9a4f;
+            box-shadow: 0 0 16px rgba(60, 130, 40, 0.4);
+        }
+        .btn.pause {
+            background: #2a2218;
+            border-color: #6b5530;
+            color: #d8c8a0;
+        }
+        .btn.pause:hover {
+            border-color: #b89050;
+            box-shadow: 0 0 16px rgba(160, 120, 50, 0.4);
+        }
+        .btn.end {
+            background: #2a1515;
+            border-color: #6b3030;
+            color: #d8a0a0;
+        }
+        .btn.end:hover {
+            border-color: #c55050;
+            box-shadow: 0 0 16px rgba(180, 50, 50, 0.4);
+        }
+        .btn.shop-btn {
+            background: #1a1a2a;
+            border-color: #3a3a6b;
+            color: #a0a0d8;
+        }
+        .btn.shop-btn:hover {
+            border-color: #5a5ab0;
+            box-shadow: 0 0 16px rgba(60, 60, 160, 0.4);
+        }
+        .btn.map-btn {
+            background: #1a2a1a;
+            border-color: #3a5a3a;
+            color: #a0c8a0;
+        }
+        .btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            pointer-events: none;
+            filter: grayscale(30%);
+        }
+        .btn.paused-state {
+            animation: pulse-border 1.5s infinite;
+            border-color: #b89050 !important;
+        }
+        @keyframes pulse-border {
+            0%,
+            100% {
+                box-shadow: 0 0 8px rgba(160, 120, 50, 0.4);
+            }
+            50% {
+                box-shadow: 0 0 20px rgba(200, 150, 60, 0.7);
+            }
+        }
+
+        /* 主内容区 */
+        .main-content {
+            display: flex;
+            flex: 1;
+            gap: 0;
+            overflow: hidden;
+            flex-wrap: wrap;
+            min-height: 400px;
+        }
+
+        /* 左侧面板 */
+        .left-panel {
+            flex: 1;
+            min-width: 280px;
+            max-width: 420px;
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid var(--border);
+            background: #161310;
+            overflow-y: auto;
+            padding: 10px;
+        }
+        .panel-section {
+            margin-bottom: 10px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 10px 12px;
+            background: #181512;
+        }
+        .panel-section h3 {
+            font-size: 0.9em;
+            letter-spacing: 1px;
+            color: var(--accent-glow);
+            margin-bottom: 8px;
+            border-bottom: 1px solid #2a2518;
+            padding-bottom: 5px;
+            text-transform: uppercase;
+        }
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 3px 0;
+            font-size: 0.85em;
+        }
+        .stat-row .stat-name {
+            color: #a09080;
+        }
+        .stat-row .stat-value {
+            color: var(--text-bright);
+            font-weight: bold;
+            font-family: var(--font-mono);
+        }
+        .stat-value.high {
+            color: #7ab860;
+        }
+        .stat-value.low {
+            color: #c87070;
+        }
+        .hp-bar-wrap {
+            background: #1a0f0f;
+            border-radius: 4px;
+            height: 16px;
+            margin: 5px 0;
+            overflow: hidden;
+            border: 1px solid #3a2020;
+        }
+        .hp-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #6b2020, #a03030, #c54545);
+            transition: width 0.4s;
+            border-radius: 3px;
+        }
+        .hp-bar-fill.healthy {
+            background: linear-gradient(90deg, #2a5a20, #4a8a30, #5ab040);
+        }
+        .mp-info {
+            font-size: 0.8em;
+            color: #b0a080;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        .mp-info span {
+            font-weight: bold;
+            color: var(--gold-bright);
+        }
+
+        /* 右侧区域 */
+        .right-panel {
+            flex: 2;
+            min-width: 350px;
+            display: flex;
+            flex-direction: column;
+            background: #12100d;
+            overflow-y: auto;
+        }
+        .battle-log {
+            flex: 1;
+            background: var(--log-bg);
+            padding: 12px;
+            overflow-y: auto;
+            font-family: var(--font-mono);
+            font-size: 0.82em;
+            line-height: 1.6;
+            border-bottom: 1px solid var(--border);
+            max-height: 300px;
+            min-height: 150px;
+        }
+        .battle-log .log-entry {
+            padding: 3px 0;
+            border-bottom: 1px solid #1a1814;
+            animation: fadeInLog 0.3s;
+        }
+        @keyframes fadeInLog {
+            from {
+                opacity: 0;
+                transform: translateX(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+        .log-entry.damage {
+            color: #e07070;
+        }
+        .log-entry.success {
+            color: #80c870;
+        }
+        .log-entry.info {
+            color: #b0a890;
+        }
+        .log-entry.crit {
+            color: #f0c040;
+            font-weight: bold;
+        }
+        .log-entry.system {
+            color: #7080a0;
+            font-style: italic;
+        }
+        .action-area {
+            padding: 12px;
+            background: #181410;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+            min-height: 50px;
+            border-top: 1px solid var(--border);
+        }
+        .action-area .prompt {
+            color: var(--text-bright);
+            font-size: 0.9em;
+            flex: 1;
+            min-width: 150px;
+        }
+        .action-btn {
+            padding: 8px 16px;
+            border: 1px solid var(--border);
+            border-radius: 5px;
+            cursor: pointer;
+            font-family: var(--font-main);
+            font-size: 0.85em;
+            background: var(--highlight);
+            color: var(--text-bright);
+            transition: all 0.15s;
+            white-space: nowrap;
+        }
+        .action-btn:hover {
+            border-color: var(--accent-glow);
+            background: #2a2520;
+            box-shadow: 0 0 8px rgba(140, 110, 60, 0.3);
+        }
+        .action-btn.attack-btn {
+            background: #2a1a1a;
+            border-color: #6b3030;
+            color: #e0b0b0;
+        }
+        .action-btn.defend-btn {
+            background: #1a2a1a;
+            border-color: #3a5a30;
+            color: #b0d8b0;
+        }
+        .action-btn.shoot-btn {
+            background: #1a1a2a;
+            border-color: #3a3a5a;
+            color: #b0b0e0;
+        }
+
+        /* 地图样式 */
+        .map-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 10px;
+            padding: 15px;
+        }
+        .map-location {
+            background: #1a1712;
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            padding: 15px;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.2s;
+            position: relative;
+            min-height: 100px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 6px;
+        }
+        .map-location:hover {
+            border-color: var(--accent-glow);
+            box-shadow: 0 0 20px rgba(140, 110, 50, 0.3);
+            transform: translateY(-3px);
+            background: #1e1b14;
+        }
+        .map-location .loc-icon {
+            font-size: 2em;
+        }
+        .map-location .loc-name {
+            font-weight: bold;
+            color: var(--text-bright);
+            letter-spacing: 1px;
+            font-size: 0.9em;
+        }
+        .map-location .loc-danger {
+            font-size: 0.75em;
+            color: #c89050;
+        }
+        .map-location.cleared {
+            opacity: 0.5;
+            border-style: dashed;
+            pointer-events: none;
+        }
+
+        /* 商店样式 */
+        .shop-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 10px;
+            padding: 15px;
+        }
+        .shop-item {
+            background: #1a1712;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 12px;
+            text-align: center;
+            transition: all 0.2s;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            align-items: center;
+        }
+        .shop-item:hover {
+            border-color: var(--gold);
+            box-shadow: 0 0 12px rgba(140, 110, 40, 0.25);
+        }
+        .shop-item .item-name {
+            font-weight: bold;
+            color: var(--text-bright);
+            font-size: 0.9em;
+        }
+        .shop-item .item-desc {
+            font-size: 0.75em;
+            color: #908070;
+        }
+        .shop-item .item-price {
+            font-weight: bold;
+            color: var(--gold-bright);
+            font-size: 0.9em;
+        }
+        .shop-item .buy-btn {
+            padding: 6px 16px;
+            border: 1px solid var(--gold);
+            border-radius: 5px;
+            background: #1a1810;
+            color: var(--gold-bright);
+            cursor: pointer;
+            font-family: var(--font-main);
+            font-size: 0.8em;
+            transition: all 0.15s;
+        }
+        .shop-item .buy-btn:hover {
+            background: #2a2515;
+            box-shadow: 0 0 10px rgba(160, 120, 40, 0.3);
+        }
+        .shop-item.owned {
+            border-color: #3a5a30;
+            background: #151a12;
+        }
+
+        /* 弹窗 */
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+        .dialog {
+            background: #1a1712;
+            border: 2px solid var(--accent);
+            border-radius: 12px;
+            padding: 20px;
+            max-width: 500px;
+            width: 90%;
+            box-shadow: 0 0 30px rgba(0, 0, 0, 0.8);
+            text-align: center;
+        }
+        .dialog h2 {
+            color: var(--accent-glow);
+            margin-bottom: 15px;
+            letter-spacing: 1px;
+        }
+        .dialog .close-btn {
+            margin-top: 15px;
+            padding: 10px 30px;
+            background: var(--highlight);
+            border: 2px solid var(--accent);
+            color: var(--text-bright);
+            cursor: pointer;
+            border-radius: 6px;
+            font-family: var(--font-main);
+            font-size: 1em;
+            letter-spacing: 1px;
+            transition: all 0.2s;
+        }
+        .dialog .close-btn:hover {
+            border-color: var(--accent-glow);
+            box-shadow: 0 0 15px rgba(140, 110, 60, 0.3);
+        }
+
+        /* 响应式 */
+        @media (max-width: 768px) {
+            .main-content {
+                flex-direction: column;
+            }
+            .left-panel {
+                max-width: none;
+                border-right: none;
+                border-bottom: 1px solid var(--border);
+            }
+            .right-panel {
+                min-width: auto;
+            }
+            .header .title {
+                font-size: 1.1em;
+            }
+            .btn {
+                padding: 8px 14px;
+                font-size: 0.8em;
+            }
+            .map-grid {
+                grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+                gap: 6px;
+            }
+            .shop-grid {
+                grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+                gap: 6px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-container" id="gameContainer">
+        <!-- 头部 -->
+        <div class="header">
+            <div class="title">
+                <span class="icon">🐙</span> 克苏鲁的呼唤 · 战斗模拟
+            </div>
+            <div class="run-counter">
+                游戏运行次数：<span id="runCount">0</span>
+            </div>
+        </div>
+
+        <!-- 控制按钮 -->
+        <div class="controls" id="controlsBar">
+            <button class="btn start" id="btnStart" title="开始新游戏">▶ 开始</button>
+            <button class="btn pause" id="btnPause" title="暂停/继续游戏" disabled>⏸ 暂停</button>
+            <button class="btn end" id="btnEnd" title="结束当前游戏" disabled>⏹ 结束</button>
+            <button class="btn shop-btn" id="btnShop" title="打开商店" disabled>🛒 商店</button>
+            <button class="btn map-btn" id="btnMap" title="前往地图" disabled>🗺 地图</button>
+            <span style="margin-left:auto;font-size:0.8em;color:#908070;" id="gameStatus">等待开始...</span>
+        </div>
+
+        <!-- 主内容 -->
+        <div class="main-content">
+            <!-- 左侧面板 -->
+            <div class="left-panel" id="leftPanel">
+                <div class="panel-section" id="playerStats">
+                    <h3>📋 调查员属性</h3>
+                    <div id="statsDisplay" style="color:#706050;">尚未创建角色</div>
+                    <div class="hp-bar-wrap" style="display:none;" id="hpBarWrap">
+                        <div class="hp-bar-fill healthy" id="hpBarFill" style="width:100%;"></div>
+                    </div>
+                    <div style="font-size:0.8em;color:#b0a080;margin-top:4px;" id="hpText"></div>
+                </div>
+                <div class="panel-section" id="equipmentPanel" style="display:none;">
+                    <h3>🎒 装备与物资</h3>
+                    <div id="equipDisplay"></div>
+                </div>
+                <div class="panel-section" id="enemyPanel" style="display:none;">
+                    <h3>👹 当前敌人</h3>
+                    <div id="enemyDisplay"></div>
+                </div>
+            </div>
+
+            <!-- 右侧面板 -->
+            <div class="right-panel">
+                <div class="battle-log" id="battleLog">
+                    <div class="log-entry system">🔮 等待游戏开始... 点击"开始"按钮创建调查员。</div>
+                    <div class="log-entry system">📜 基于克苏鲁的呼唤7版战斗规则 · 回合制对抗</div>
+                </div>
+                <div class="action-area" id="actionArea">
+                    <span class="prompt" id="actionPrompt">请开始新游戏</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 弹窗容器 -->
+    <div id="overlayContainer"></div>
+
+    <script>
+        (function() {
+            // ============ 常量 ============
+            const SKILL_NAMES = {
+                brawl: '格斗(斗殴)',
+                dodge: '闪避',
+                pistol: '射击(手枪)',
+                rifle: '射击(步枪)',
+                shotgun: '射击(霰弹枪)',
+                sword: '格斗(剑)',
+                knife: '格斗(刀)',
+            };
+
+            const WEAPON_DATA = {
+                fists: { name: '徒手', skill: 'brawl', damage: '1D3', baseDmg: [1, 3], isRanged: false, piercing: false,
+                    price: 0, ammo: Infinity },
+                knife: { name: '小刀', skill: 'knife', damage: '1D4', baseDmg: [1, 4], isRanged: false, piercing: true,
+                    price: 25, ammo: Infinity },
+                club: { name: '棍棒', skill: 'brawl', damage: '1D6', baseDmg: [1, 6], isRanged: false, piercing: false,
+                    price: 15, ammo: Infinity },
+                sword: { name: '剑', skill: 'sword', damage: '1D8', baseDmg: [1, 8], isRanged: false, piercing: true,
+                    price: 60, ammo: Infinity },
+                pistol: { name: '手枪', skill: 'pistol', damage: '1D10', baseDmg: [1, 10], isRanged: true, piercing: true,
+                    price: 100, ammo: 12, baseRange: 15 },
+                shotgun: { name: '霰弹枪', skill: 'shotgun', damage: '2D6', baseDmg: [2, 12], isRanged: true,
+                    piercing: true, price: 180, ammo: 8, baseRange: 10 },
+                rifle: { name: '步枪', skill: 'rifle', damage: '2D6+2', baseDmg: [4, 14], isRanged: true, piercing: true,
+                    price: 250, ammo: 5, baseRange: 50 },
+            };
+
+            const ARMOR_DATA = {
+                none: { name: '无护甲', value: 0, price: 0 },
+                leather: { name: '厚重皮夹克', value: 1, price: 40 },
+                helmet: { name: '钢盔', value: 2, price: 55 },
+                vest: { name: '凯芙拉防弹背心', value: 5, price: 200 },
+                riot: { name: '军用防暴服', value: 8, price: 400 },
+            };
+
+            const ENEMY_TYPES = {
+                cultist: {
+                    name: '疯狂信徒',
+                    icon: '🧟',
+                    str: [40, 60],
+                    con: [40, 55],
+                    siz: [45, 65],
+                    dex: [35, 55],
+                    brawl: [35, 50],
+                    dodge: [25, 40],
+                    weapon: 'knife',
+                    armor: 'none',
+                    hpMult: 1,
+                    reward: [30, 60],
+                    lootChance: 0.3
+                },
+                deepOne: {
+                    name: '深潜者',
+                    icon: '🐟',
+                    str: [55, 75],
+                    con: [50, 65],
+                    siz: [55, 75],
+                    dex: [40, 60],
+                    brawl: [45, 60],
+                    dodge: [30, 45],
+                    weapon: 'club',
+                    armor: 'leather',
+                    hpMult: 1.1,
+                    reward: [50, 100],
+                    lootChance: 0.4
+                },
+                ghoul: {
+                    name: '食尸鬼',
+                    icon: '💀',
+                    str: [60, 80],
+                    con: [55, 70],
+                    siz: [50, 70],
+                    dex: [50, 70],
+                    brawl: [50, 65],
+                    dodge: [40, 55],
+                    weapon: 'fists',
+                    armor: 'leather',
+                    hpMult: 1.2,
+                    reward: [60, 120],
+                    lootChance: 0.35,
+                    multiAttack: 2
+                },
+                miGo: {
+                    name: '米·戈',
+                    icon: '🦞',
+                    str: [50, 70],
+                    con: [60, 80],
+                    siz: [45, 60],
+                    dex: [55, 75],
+                    brawl: [55, 70],
+                    dodge: [45, 60],
+                    weapon: 'sword',
+                    armor: 'vest',
+                    hpMult: 1.3,
+                    reward: [100, 200],
+                    lootChance: 0.5
+                },
+                shoggoth: {
+                    name: '修格斯',
+                    icon: '🫧',
+                    str: [70, 100],
+                    con: [70, 90],
+                    siz: [80, 110],
+                    dex: [30, 50],
+                    brawl: [60, 80],
+                    dodge: [15, 30],
+                    weapon: 'fists',
+                    armor: 'riot',
+                    hpMult: 1.6,
+                    reward: [180, 350],
+                    lootChance: 0.6,
+                    multiAttack: 3
+                },
+            };
+
+            const LOCATIONS = [
+                { id: 'forest', name: '阴暗森林', icon: '🌲', danger: '低危', enemyPool: ['cultist', 'deepOne'],
+                    encounterRate: 0.5, minEnemies: 1, maxEnemies: 3, bonusGold: [5, 20] },
+                { id: 'church', name: '废弃教堂', icon: '⛪', danger: '中低危', enemyPool: ['cultist', 'deepOne', 'ghoul'],
+                    encounterRate: 0.6, minEnemies: 1, maxEnemies: 4, bonusGold: [10, 30] },
+                { id: 'graveyard', name: '古老墓地', icon: '🪦', danger: '中危', enemyPool: ['deepOne', 'ghoul', 'miGo'],
+                    encounterRate: 0.7, minEnemies: 2, maxEnemies: 5, bonusGold: [15, 45] },
+                { id: 'catacombs', name: '地下墓穴', icon: '🕳️', danger: '中高危', enemyPool: ['ghoul', 'miGo', 'shoggoth'],
+                    encounterRate: 0.75, minEnemies: 1, maxEnemies: 4, bonusGold: [25, 60] },
+                { id: 'abyss', name: '深渊之门', icon: '🌌', danger: '高危', enemyPool: ['miGo', 'shoggoth'],
+                    encounterRate: 0.85, minEnemies: 1, maxEnemies: 3, bonusGold: [40, 100] },
+            ];
+
+            // ============ 游戏状态 ============
+            let gameState = {
+                running: false,
+                paused: false,
+                phase: 'idle', // 'idle' | 'creation' | 'map' | 'shop' | 'battle' | 'gameover'
+                player: null,
+                enemies: [],
+                battleRound: 0,
+                battleInitiative: [],
+                battleCurrentIndex: 0,
+                battleLog: [],
+                currentLocation: null,
+                totalRuns: 0,
+                selectedWeapon: 'fists',
+                playerDefendedThisRound: false,
+                enemyDefendCount: {},
+            };
+
+            // ============ 工具函数 ============
+            function rollD100() {
+                return Math.floor(Math.random() * 100) + 1;
+            }
+
+            function rollDice(num, sides) {
+                let total = 0;
+                for (let i = 0; i < num; i++) {
+                    total += Math.floor(Math.random() * sides) + 1;
+                }
+                return total;
+            }
+
+            function rollDamage(damageStr) {
+                const match = damageStr.match(/(\d+)D(\d+)(?:\+(\d+))?/i);
+                if (!match) return 1;
+                const num = parseInt(match[1]);
+                const sides = parseInt(match[2]);
+                const bonus = match[3] ? parseInt(match[3]) : 0;
+                return rollDice(num, sides) + bonus;
+            }
+
+            function getDamageBonus(str, siz) {
+                const total = str + siz;
+                if (total <= 64) return -2;
+                if (total <= 84) return -1;
+                if (total <= 124) return 0;
+                if (total <= 164) return rollDice(1, 4);
+                if (total <= 204) return rollDice(1, 6);
+                return rollDice(2, 6);
+            }
+
+            function calcHP(con, siz) {
+                return Math.max(1, Math.floor((con + siz) / 10));
+            }
+
+            function getSuccessLevel(skillValue, roll) {
+                if (roll === 1) return 'critical'; // 大成功
+                if (roll === 100) return 'fumble'; // 大失败
+                if (roll <= Math.floor(skillValue / 5)) return 'extreme'; // 极难成功
+                if (roll <= Math.floor(skillValue / 2)) return 'hard'; // 困难成功
+                if (roll <= skillValue) return 'normal'; // 普通成功
+                if (roll >= 96 && skillValue < 50) return 'fumble';
+                if (roll >= 99) return 'fumble';
+                return 'fail';
+            }
+
+            function opposedCheck(attSkill, defSkill, attackerRoll, defenderRoll) {
+                const attLevel = getSuccessLevel(attSkill, attackerRoll);
+                const defLevel = getSuccessLevel(defSkill, defenderRoll);
+                const levelOrder = ['critical', 'extreme', 'hard', 'normal', 'fail', 'fumble'];
+                const attIdx = levelOrder.indexOf(attLevel);
+                const defIdx = levelOrder.indexOf(defLevel);
+                if (attIdx < defIdx) return 'attacker_wins';
+                if (defIdx < attIdx) return 'defender_wins';
+                return 'tie';
+            }
+
+            // ============ DOM引用 ============
+            const $ = (sel) => document.querySelector(sel);
+            const $$ = (sel) => document.querySelectorAll(sel);
+            const battleLogEl = $('#battleLog');
+            const actionArea = $('#actionArea');
+            const actionPrompt = $('#actionPrompt');
+            const btnStart = $('#btnStart');
+            const btnPause = $('#btnPause');
+            const btnEnd = $('#btnEnd');
+            const btnShop = $('#btnShop');
+            const btnMap = $('#btnMap');
+            const gameStatus = $('#gameStatus');
+            const runCountEl = $('#runCount');
+            const statsDisplay = $('#statsDisplay');
+            const hpBarWrap = $('#hpBarWrap');
+            const hpBarFill = $('#hpBarFill');
+            const hpText = $('#hpText');
+            const equipDisplay = $('#equipDisplay');
+            const enemyDisplay = $('#enemyDisplay');
+            const equipmentPanel = $('#equipmentPanel');
+            const enemyPanel = $('#enemyPanel');
+            const overlayContainer = $('#overlayContainer');
+            const leftPanel = $('#leftPanel');
+
+            // ============ 持久化 ============
+            function loadRunCount() {
+                try {
+                    const count = parseInt(localStorage.getItem('cthulhu_game_runs') || '0');
+                    gameState.totalRuns = count;
+                    runCountEl.textContent = count;
+                } catch (e) {
+                    gameState.totalRuns = 0;
+                    runCountEl.textContent = '0';
+                }
+            }
+
+            function incrementRunCount() {
+                gameState.totalRuns++;
+                try {
+                    localStorage.setItem('cthulhu_game_runs', gameState.totalRuns.toString());
+                } catch (e) {}
+                runCountEl.textContent = gameState.totalRuns;
+            }
+
+            // ============ 日志系统 ============
+            function addLog(message, type = 'info') {
+                gameState.battleLog.push({ message, type, time: Date.now() });
+                const entry = document.createElement('div');
+                entry.className = `log-entry ${type}`;
+                entry.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+                battleLogEl.appendChild(entry);
+                battleLogEl.scrollTop = battleLogEl.scrollHeight;
+                if (battleLogEl.children.length > 200) {
+                    battleLogEl.removeChild(battleLogEl.firstChild);
+                }
+            }
+
+            function clearLog() {
+                battleLogEl.innerHTML = '';
+                gameState.battleLog = [];
+            }
+
+            // ============ 创建玩家 ============
+            function createPlayer(allocatedStats = null) {
+                let stats;
+                if (allocatedStats) {
+                    stats = allocatedStats;
+                } else {
+                    stats = {
+                        STR: rollDice(3, 6) * 5,
+                        CON: rollDice(3, 6) * 5,
+                        SIZ: rollDice(2, 6) * 5 + 30,
+                        DEX: rollDice(3, 6) * 5,
+                        APP: rollDice(3, 6) * 5,
+                        INT: rollDice(2, 6) * 5 + 30,
+                        POW: rollDice(3, 6) * 5,
+                        EDU: rollDice(3, 6) * 5,
+                    };
+                }
+                const maxHP = calcHP(stats.CON, stats.SIZ);
+                const player = {
+                    stats: stats,
+                    maxHP: maxHP,
+                    currentHP: maxHP,
+                    skills: {
+                        brawl: 35,
+                        dodge: Math.floor(stats.DEX / 2),
+                        pistol: 25,
+                        rifle: 20,
+                        shotgun: 20,
+                        sword: 20,
+                        knife: 30,
+                    },
+                    gold: 150 + rollDice(2, 20),
+                    inventory: {
+                        weapons: ['fists'],
+                        armor: 'none',
+                        items: [],
+                    },
+                    equippedWeapon: 'fists',
+                    damageBonus: getDamageBonus(stats.STR, stats.SIZ),
+                    defendedThisRound: false,
+                };
+                player.skills.brawl = Math.max(25, Math.floor(stats.STR * 0.6));
+                player.skills.dodge = Math.max(20, Math.floor(stats.DEX * 0.55));
+                return player;
+            }
+
+            // ============ 创建敌人 ============
+            function createEnemy(typeKey) {
+                const template = ENEMY_TYPES[typeKey];
+                const stats = {
+                    STR: rollDice(1, template.str[1] - template.str[0] + 1) + template.str[0] - 1,
+                    CON: rollDice(1, template.con[1] - template.con[0] + 1) + template.con[0] - 1,
+                    SIZ: rollDice(1, template.siz[1] - template.siz[0] + 1) + template.siz[0] - 1,
+                    DEX: rollDice(1, template.dex[1] - template.dex[0] + 1) + template.dex[0] - 1,
+                    APP: 30,
+                    INT: 40,
+                    POW: 45,
+                    EDU: 20,
+                };
+                const maxHP = Math.floor(calcHP(stats.CON, stats.SIZ) * template.hpMult);
+                const enemy = {
+                    name: template.name,
+                    icon: template.icon,
+                    typeKey: typeKey,
+                    stats: stats,
+                    maxHP: maxHP,
+                    currentHP: maxHP,
+                    skills: {
+                        brawl: rollDice(1, template.brawl[1] - template.brawl[0] + 1) + template.brawl[0] - 1,
+                        dodge: rollDice(1, template.dodge[1] - template.dodge[0] + 1) + template.dodge[0] - 1,
+                        pistol: 20,
+                        rifle: 15,
+                        shotgun: 15,
+                        sword: template.weapon === 'sword' ? rollDice(1, template.brawl[1] - template.brawl[0] + 1) +
+                            template.brawl[0] - 1 : 20,
+                        knife: template.weapon === 'knife' ? rollDice(1, template.brawl[1] - template.brawl[0] + 1) +
+                            template.brawl[0] - 1 : 25,
+                    },
+                    weapon: template.weapon,
+                    armor: template.armor,
+                    damageBonus: getDamageBonus(stats.STR, stats.SIZ),
+                    reward: rollDice(1, template.reward[1] - template.reward[0] + 1) + template.reward[0] - 1,
+                    lootChance: template.lootChance,
+                    multiAttack: template.multiAttack || 1,
+                    defendedThisRound: false,
+                    alive: true,
+                };
+                return enemy;
+            }
+
+            // ============ 显示更新 ============
+            function updatePlayerDisplay() {
+                const p = gameState.player;
+                if (!p) {
+                    statsDisplay.innerHTML = '<span style="color:#706050;">尚未创建角色</span>';
+                    hpBarWrap.style.display = 'none';
+                    hpText.textContent = '';
+                    equipDisplay.innerHTML = '';
+                    equipmentPanel.style.display = 'none';
+                    return;
+                }
+                const s = p.stats;
+                statsDisplay.innerHTML = `
+                    <div class="stat-row"><span class="stat-name">STR 力量</span><span class="stat-value">${s.STR}</span></div>
+                    <div class="stat-row"><span class="stat-name">CON 体质</span><span class="stat-value">${s.CON}</span></div>
+                    <div class="stat-row"><span class="stat-name">SIZ 体型</span><span class="stat-value">${s.SIZ}</span></div>
+                    <div class="stat-row"><span class="stat-name">DEX 敏捷</span><span class="stat-value">${s.DEX}</span></div>
+                    <div class="stat-row"><span class="stat-name">APP 外貌</span><span class="stat-value">${s.APP}</span></div>
+                    <div class="stat-row"><span class="stat-name">INT 智力</span><span class="stat-value">${s.INT}</span></div>
+                    <div class="stat-row"><span class="stat-name">POW 意志</span><span class="stat-value">${s.POW}</span></div>
+                    <div class="stat-row"><span class="stat-name">EDU 教育</span><span class="stat-value">${s.EDU}</span></div>
+                    <div class="stat-row" style="border-top:1px solid #2a2518;padding-top:5px;">
+                        <span class="stat-name">💰 金钱</span><span class="stat-value" style="color:#d4b860;">$${p.gold}</span>
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-name">⚔ 伤害加值</span><span class="stat-value">${p.damageBonus >= 0 ? '+' + p.damageBonus : p.damageBonus}</span>
+                    </div>
+                `;
+                hpBarWrap.style.display = 'block';
+                const hpPercent = Math.max(0, (p.currentHP / p.maxHP) * 100);
+                hpBarFill.style.width = hpPercent + '%';
+                hpBarFill.className = 'hp-bar-fill ' + (hpPercent > 50 ? 'healthy' : '');
+                hpText.textContent = `❤ HP: ${p.currentHP} / ${p.maxHP}`;
+                // 装备显示
+                const wepData = WEAPON_DATA[p.equippedWeapon];
+                const armData = ARMOR_DATA[p.inventory.armor];
+                equipDisplay.innerHTML = `
+                    <div>🔪 武器: <b>${wepData ? wepData.name : '徒手'}</b> (${wepData ? wepData.damage : '1D3'})</div>
+                    <div>🛡 护甲: <b>${armData ? armData.name : '无'}</b> (减伤${armData ? armData.value : 0})</div>
+                    <div>🎒 背包武器: ${p.inventory.weapons.filter(w=>w!==p.equippedWeapon).map(w=>WEAPON_DATA[w]?.name||w).join(', ') || '无'}</div>
+                    <div style="font-size:0.75em;color:#908070;">技能: 格斗${p.skills.brawl}% | 闪避${p.skills.dodge}% | 手枪${p.skills.pistol}%</div>
+                `;
+                equipmentPanel.style.display = 'block';
+            }
+
+            function updateEnemyDisplay() {
+                if (!gameState.enemies || gameState.enemies.length === 0) {
+                    enemyPanel.style.display = 'none';
+                    enemyDisplay.innerHTML = '';
+                    return;
+                }
+                enemyPanel.style.display = 'block';
+                let html = '';
+                gameState.enemies.forEach((e, i) => {
+                    if (!e.alive) return;
+                    const armData = ARMOR_DATA[e.armor];
+                    const wepData = WEAPON_DATA[e.weapon];
+                    html += `
+                        <div style="border:1px solid #3a2020;border-radius:5px;padding:6px;margin:4px 0;background:#1a1010;">
+                            <b>${e.icon} ${e.name} #${i+1}</b>
+                            <div style="font-size:0.75em;">HP: ${e.currentHP}/${e.maxHP} | DEX:${e.stats.DEX}</div>
+                            <div style="font-size:0.7em;color:#b0a080;">武器:${wepData?.name||'徒手'} | 护甲:${armData?.name||'无'}(${armData?.value||0})</div>
+                            <div style="font-size:0.7em;color:#908070;">格斗:${e.skills.brawl}% | 闪避:${e.skills.dodge}% | 攻击次数:${e.multiAttack}</div>
+                        </div>
+                    `;
+                });
+                if (!html && gameState.enemies.some(e => !e.alive)) {
+                    html = '<div style="color:#80c870;">所有敌人已被击败！</div>';
+                }
+                enemyDisplay.innerHTML = html || '<div style="color:#706050;">无存活敌人</div>';
+            }
+
+            function updateAllDisplays() {
+                updatePlayerDisplay();
+                updateEnemyDisplay();
+            }
+
+            // ============ 按钮状态 ============
+            function setButtonsState(running, paused, phase) {
+                btnStart.disabled = running && phase !== 'gameover';
+                btnPause.disabled = !running || phase === 'gameover' || phase === 'idle';
+                btnEnd.disabled = !running || phase === 'gameover';
+                btnShop.disabled = !running || phase === 'battle' || phase === 'gameover' || phase === 'creation';
+                btnMap.disabled = !running || phase === 'battle' || phase === 'gameover' || phase === 'creation' || phase ===
+                    'shop';
+                if (paused && running) {
+                    btnPause.classList.add('paused-state');
+                    btnPause.textContent = '▶ 继续';
+                } else {
+                    btnPause.classList.remove('paused-state');
+                    btnPause.textContent = '⏸ 暂停';
+                }
+                gameStatus.textContent = paused ? '⏸ 已暂停' :
+                    phase === 'idle' ? '等待开始...' :
+                    phase === 'creation' ? '角色创建中...' :
+                    phase === 'map' ? '🗺 探索中' :
+                    phase === 'shop' ? '🛒 商店中' :
+                    phase === 'battle' ? '⚔ 战斗中' :
+                    phase === 'gameover' ? '💀 游戏结束' : '...';
+            }
+
+            // ============ 游戏流程 ============
+            function startNewGame() {
+                if (gameState.running && gameState.phase !== 'gameover') {
+                    if (!confirm('确定要放弃当前游戏并开始新游戏吗？')) return;
+                }
+                clearLog();
+                gameState.running = true;
+                gameState.paused = false;
+                gameState.phase = 'creation';
+                gameState.enemies = [];
+                gameState.battleRound = 0;
+                gameState.battleInitiative = [];
+                gameState.battleCurrentIndex = 0;
+                gameState.currentLocation = null;
+                gameState.playerDefendedThisRound = false;
+                gameState.enemyDefendCount = {};
+                incrementRunCount();
+                const p = createPlayer();
+                gameState.player = p;
+                gameState.selectedWeapon = 'fists';
+                p.equippedWeapon = 'fists';
+                updateAllDisplays();
+                setButtonsState(true, false, 'creation');
+                addLog('🐙 新调查员已创建！初始金钱: $' + p.gold + ' | HP: ' + p.currentHP + '/' + p.maxHP, 'system');
+                addLog('📋 请分配额外属性点（共30点可分配），然后前往商店购买装备，或直接进入地图探索。', 'system');
+                addLog('💡 提示：可以使用下方按钮进入商店和地图。战斗前请做好准备！', 'info');
+                showCreationDialog();
+                actionPrompt.textContent = '请完成角色创建和装备购买';
+                enemyPanel.style.display = 'none';
+            }
+
+            function pauseGame() {
+                if (!gameState.running || gameState.phase === 'gameover') return;
+                gameState.paused = !gameState.paused;
+                setButtonsState(gameState.running, gameState.paused, gameState.phase);
+                if (gameState.paused) {
+                    addLog('⏸ 游戏已暂停', 'system');
+                    actionPrompt.textContent = '游戏已暂停 - 点击"继续"按钮恢复';
+                } else {
+                    addLog('▶ 游戏继续', 'system');
+                    if (gameState.phase === 'battle') {
+                        actionPrompt.textContent = '战斗继续中...';
+                        continueBattle();
+                    } else if (gameState.phase === 'map') {
+                        actionPrompt.textContent = '选择一个地点进行探索';
+                    }
+                }
+            }
+
+            function endGame() {
+                if (!gameState.running || gameState.phase === 'gameover') return;
+                if (!confirm('确定要结束当前游戏吗？')) return;
+                gameState.running = false;
+                gameState.phase = 'gameover';
+                gameState.paused = false;
+                gameState.enemies = [];
+                setButtonsState(false, false, 'gameover');
+                addLog('⏹ 游戏已结束。点击"开始"重新开始。', 'system');
+                actionPrompt.textContent = '游戏结束';
+                enemyPanel.style.display = 'none';
+                enemyDisplay.innerHTML = '';
+                clearActionButtons();
+                updateAllDisplays();
+            }
+
+            function goToMap() {
+                if (!gameState.running || gameState.phase === 'battle' || gameState.phase === 'gameover') return;
+                if (gameState.paused) {
+                    addLog('⚠ 请先取消暂停', 'info');
+                    return;
+                }
+                gameState.phase = 'map';
+                gameState.currentLocation = null;
+                gameState.enemies = [];
+                enemyPanel.style.display = 'none';
+                setButtonsState(true, false, 'map');
+                clearLog();
+                addLog('🗺 进入探索地图。选择一个地点进行调查...', 'system');
+                addLog('⚠ 每个地点都有遭遇敌人的风险，请做好准备。', 'info');
+                actionPrompt.textContent = '选择一个地点进行探索';
+                clearActionButtons();
+                showMapInActionArea();
+                updateAllDisplays();
+            }
+
+            function goToShop() {
+                if (!gameState.running || gameState.phase === 'battle' || gameState.phase === 'gameover') return;
+                if (gameState.paused) {
+                    addLog('⚠ 请先取消暂停', 'info');
+                    return;
+                }
+                gameState.phase = 'shop';
+                setButtonsState(true, false, 'shop');
+                clearLog();
+                addLog('🛒 欢迎来到商店！当前金钱: $' + gameState.player.gold, 'system');
+                actionPrompt.textContent = '选择要购买的物品';
+                clearActionButtons();
+                showShopInActionArea();
+                updateAllDisplays();
+            }
+
+            // ============ 创建对话框 ============
+            function showCreationDialog() {
+                const p = gameState.player;
+                let html = `
+                    <div class="dialog" style="max-width:600px;">
+                        <h2>📋 角色创建 - 分配属性点</h2>
+                        <p style="color:#b0a080;font-size:0.9em;">剩余可分配点数: <b id="remainingPoints" style="color:#d4b860;">30</b></p>
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:left;max-height:300px;overflow-y:auto;padding:5px;">
+                `;
+                const statNames = ['STR力量', 'CON体质', 'SIZ体型', 'DEX敏捷', 'APP外貌', 'INT智力', 'POW意志', 'EDU教育'];
+                const statKeys = ['STR', 'CON', 'SIZ', 'DEX', 'APP', 'INT', 'POW', 'EDU'];
+                statKeys.forEach((key, i) => {
+                    html += `
+                        <div style="display:flex;align-items:center;gap:6px;padding:3px 0;">
+                            <span style="width:70px;color:#c8bfb0;">${statNames[i]}:</span>
+                            <span style="width:35px;text-align:center;font-weight:bold;color:#e8dcc8;" id="statVal_${key}">${p.stats[key]}</span>
+                            <button class="action-btn" onclick="window._adjustStat('${key}',1)" style="padding:3px 8px;min-width:24px;">+</button>
+                            <button class="action-btn" onclick="window._adjustStat('${key}',-1)" style="padding:3px 8px;min-width:24px;">-</button>
+                        </div>
+                    `;
+                });
+                html += `
+                        </div>
+                        <p style="font-size:0.75em;color:#807060;margin-top:8px;">HP将根据(CON+SIZ)/10计算 | 伤害加值根据STR+SIZ</p>
+                        <button class="close-btn" onclick="window._confirmCreation()">✅ 确认创建</button>
+                        <button class="close-btn" style="background:#2a1515;border-color:#6b3030;margin-left:8px;" onclick="window._randomCreation()">🎲 随机属性</button>
+                    </div>
+                `;
+                overlayContainer.innerHTML = html;
+                window._remainingPoints = 30;
+                window._tempStats = { ...p.stats };
+                window._adjustStat = function(key, delta) {
+                    if (delta > 0 && window._remainingPoints <= 0) return;
+                    if (delta < 0 && window._tempStats[key] <= 15) return;
+                    if (delta > 0 && window._tempStats[key] >= 95) return;
+                    window._tempStats[key] += delta;
+                    window._remainingPoints -= delta;
+                    document.getElementById('statVal_' + key).textContent = window._tempStats[key];
+                    document.getElementById('remainingPoints').textContent = window._remainingPoints;
+                };
+                window._confirmCreation = function() {
+                    if (window._remainingPoints > 0 && !confirm(`还有${window._remainingPoints}点未分配，确定完成吗？`))
+                return;
+                gameState.player.stats = { ...window._tempStats };
+                gameState.player.maxHP = calcHP(gameState.player.stats.CON, gameState.player.stats.SIZ);
+                gameState.player.currentHP = gameState.player.maxHP;
+                gameState.player.damageBonus = getDamageBonus(gameState.player.stats.STR, gameState.player.stats
+                    .SIZ);
+                gameState.player.skills.dodge = Math.max(20, Math.floor(gameState.player.stats.DEX * 0.55));
+                gameState.player.skills.brawl = Math.max(25, Math.floor(gameState.player.stats.STR * 0.6));
+                overlayContainer.innerHTML = '';
+                updateAllDisplays();
+                setButtonsState(true, false, 'creation');
+                addLog('✅ 角色创建完成！HP: ' + gameState.player.currentHP + '/' + gameState.player.maxHP,
+                    'system');
+                addLog('💰 初始金钱: $' + gameState.player.gold + ' | 可前往商店购买装备', 'info');
+                actionPrompt.textContent = '角色就绪 - 可前往商店或地图';
+                gameState.phase = 'map';
+                setButtonsState(true, false, 'map');
+                goToMap();
+            };
+            window._randomCreation = function() {
+                const newStats = {
+                    STR: rollDice(3, 6) * 5,
+                    CON: rollDice(3, 6) * 5,
+                    SIZ: rollDice(2, 6) * 5 + 30,
+                    DEX: rollDice(3, 6) * 5,
+                    APP: rollDice(3, 6) * 5,
+                    INT: rollDice(2, 6) * 5 + 30,
+                    POW: rollDice(3, 6) * 5,
+                    EDU: rollDice(3, 6) * 5,
+                };
+                window._tempStats = { ...newStats };
+                window._remainingPoints = 30;
+                document.getElementById('remainingPoints').textContent = '30';
+                Object.keys(newStats).forEach(key => {
+                    document.getElementById('statVal_' + key).textContent = newStats[key];
+                });
+                addLog('🎲 已随机生成属性，可继续调整', 'info');
+            };
+        }
+
+        // ============ 地图显示 ============
+        function showMapInActionArea() {
+            let html = '<div class="map-grid" style="width:100%;">';
+            LOCATIONS.forEach(loc => {
+                html += `
+                    <div class="map-location" onclick="window._exploreLocation('${loc.id}')" id="loc_${loc.id}">
+                        <div class="loc-icon">${loc.icon}</div>
+                        <div class="loc-name">${loc.name}</div>
+                        <div class="loc-danger">⚠ ${loc.danger} | 遭遇率${Math.round(loc.encounterRate*100)}%</div>
+                    </div>
+                `;
+            });
+            html += '</div>';
+            html +=
+                '<button class="action-btn" onclick="window._goToShopFromMap()" style="margin:5px;">🛒 前往商店</button>';
+            actionArea.innerHTML = html;
+            actionPrompt.textContent = '选择一个地点进行探索';
+            window._exploreLocation = function(locId) {
+                if (gameState.paused) return;
+                const loc = LOCATIONS.find(l => l.id === locId);
+                if (!loc) return;
+                gameState.currentLocation = loc;
+                if (Math.random() < loc.encounterRate) {
+                    const numEnemies = loc.minEnemies + Math.floor(Math.random() * (loc.maxEnemies - loc.minEnemies +
+                        1));
+                    const enemies = [];
+                    for (let i = 0; i < numEnemies; i++) {
+                        const eType = loc.enemyPool[Math.floor(Math.random() * loc.enemyPool.length)];
+                        enemies.push(createEnemy(eType));
+                    }
+                    gameState.enemies = enemies;
+                    gameState.phase = 'battle';
+                    gameState.battleRound = 0;
+                    gameState.battleInitiative = [];
+                    gameState.battleCurrentIndex = 0;
+                    gameState.playerDefendedThisRound = false;
+                    gameState.enemyDefendCount = {};
+                    gameState.player.defendedThisRound = false;
+                    enemies.forEach((e, i) => { e.defendedThisRound = false;
+                        gameState.enemyDefendCount[i] = 0; });
+                    setButtonsState(true, gameState.paused, 'battle');
+                    clearLog();
+                    addLog(`⚔ 在【${loc.name}】遭遇了 ${numEnemies} 个敌人！进入战斗！`, 'system');
+                    enemies.forEach((e, i) => {
+                        const armData = ARMOR_DATA[e.armor];
+                        const wepData = WEAPON_DATA[e.weapon];
+                        addLog(
+                            `👹 敌人#${i+1}: ${e.icon} ${e.name} | HP:${e.currentHP}/${e.maxHP} | DEX:${e.stats.DEX} | 武器:${wepData?.name||'徒手'} | 护甲:${armData?.name||'无'}(${armData?.value||0}) | 攻击次数:${e.multiAttack}`,
+                            'info');
+                    });
+                    updateAllDisplays();
+                    startBattle();
+                } else {
+                    const bonusGold = rollDice(1, loc.bonusGold[1] - loc.bonusGold[0] + 1) + loc.bonusGold[0] - 1;
+                    gameState.player.gold += bonusGold;
+                    clearLog();
+                    addLog(`🔍 在【${loc.name}】仔细搜索，没有发现敌人。`, 'info');
+                    addLog(`💰 找到了一些零钱: +$${bonusGold} (当前: $${gameState.player.gold})`, 'success');
+                    updateAllDisplays();
+                    actionPrompt.textContent = '探索完毕 - 可继续选择地点';
+                }
+            };
+            window._goToShopFromMap = function() {
+                goToShop();
+            };
+        }
+
+        // ============ 商店显示 ============
+        function showShopInActionArea() {
+            const p = gameState.player;
+            let html = `<div style="padding:5px;color:#d4b860;font-weight:bold;">💰 当前金钱: $${p.gold}</div>`;
+            html += '<div class="shop-grid" style="width:100%;">';
+            // 武器
+            Object.entries(WEAPON_DATA).forEach(([key, data]) => {
+                if (key === 'fists') return;
+                const owned = p.inventory.weapons.includes(key);
+                const equipped = p.equippedWeapon === key;
+                html += `
+                    <div class="shop-item${owned ? ' owned' : ''}">
+                        <div class="item-name">🔪 ${data.name}</div>
+                        <div class="item-desc">伤害:${data.damage} | ${data.isRanged?'远程':'近战'} | ${data.piercing?'贯穿':'钝器'}</div>
+                        ${data.isRanged ? `<div class="item-desc">射程:${data.baseRange}码 | 弹药:${data.ammo}发</div>` : ''}
+                        <div class="item-price">$${data.price}</div>
+                        ${equipped ? '<span style="color:#80c870;">✅ 已装备</span>' :
+                          owned ? `<button class="buy-btn" onclick="window._equipWeapon('${key}')">装备</button>` :
+                          `<button class="buy-btn" onclick="window._buyWeapon('${key}')" ${p.gold<data.price?'disabled':''}>购买</button>`}
+                    </div>
+                `;
+            });
+            // 护甲
+            Object.entries(ARMOR_DATA).forEach(([key, data]) => {
+                if (key === 'none') return;
+                const owned = p.inventory.armor === key;
+                html += `
+                    <div class="shop-item${owned ? ' owned' : ''}">
+                        <div class="item-name">🛡 ${data.name}</div>
+                        <div class="item-desc">减伤: ${data.value}点</div>
+                        <div class="item-price">$${data.price}</div>
+                        ${owned ? '<span style="color:#80c870;">✅ 已装备</span>' :
+                          `<button class="buy-btn" onclick="window._buyArmor('${key}')" ${p.gold<data.price?'disabled':''}>购买</button>`}
+                    </div>
+                `;
+            });
+            html += '</div>';
+            html += '<button class="action-btn" onclick="window._goToMapFromShop()" style="margin:5px;">🗺 前往地图</button>';
+            actionArea.innerHTML = html;
+            window._buyWeapon = function(key) {
+                const data = WEAPON_DATA[key];
+                if (gameState.player.gold < data.price) return;
+                gameState.player.gold -= data.price;
+                gameState.player.inventory.weapons.push(key);
+                addLog(`🛒 购买了 ${data.name}，花费 $${data.price}`, 'success');
+                updateAllDisplays();
+                showShopInActionArea();
+            };
+            window._equipWeapon = function(key) {
+                gameState.player.equippedWeapon = key;
+                gameState.selectedWeapon = key;
+                addLog(`🔪 装备了 ${WEAPON_DATA[key].name}`, 'info');
+                updateAllDisplays();
+                showShopInActionArea();
+            };
+            window._buyArmor = function(key) {
+                const data = ARMOR_DATA[key];
+                if (gameState.player.gold < data.price) return;
+                gameState.player.gold -= data.price;
+                gameState.player.inventory.armor = key;
+                addLog(`🛒 购买了 ${data.name}，花费 $${data.price}`, 'success');
+                updateAllDisplays();
+                showShopInActionArea();
+            };
+            window._goToMapFromShop = function() {
+                goToMap();
+            };
+        }
+
+        // ============ 战斗系统 ============
+        function startBattle() {
+            gameState.phase = 'battle';
+            gameState.battleRound = 0;
+            gameState.battleInitiative = [];
+            gameState.battleCurrentIndex = 0;
+            gameState.playerDefendedThisRound = false;
+            gameState.player.defendedThisRound = false;
+            gameState.enemyDefendCount = {};
+            gameState.enemies.forEach((e, i) => { e.defendedThisRound = false;
+                gameState.enemyDefendCount[i] = 0; });
+            setButtonsState(true, gameState.paused, 'battle');
+            enemyPanel.style.display = 'block';
+            updateAllDisplays();
+            addLog('⚔ ====== 战斗开始！======', 'system');
+            nextBattleRound();
+        }
+
+        function nextBattleRound() {
+            if (gameState.paused) return;
+            if (gameState.phase !== 'battle') return;
+            // 检查战斗是否结束
+            const aliveEnemies = gameState.enemies.filter(e => e.alive);
+            if (aliveEnemies.length === 0) {
+                endBattleVictory();
+                return;
+            }
+            if (gameState.player.currentHP <= 0) {
+                endBattleDefeat();
+                return;
+            }
+            gameState.battleRound++;
+            gameState.playerDefendedThisRound = false;
+            gameState.player.defendedThisRound = false;
+            gameState.enemyDefendCount = {};
+            gameState.enemies.forEach((e, i) => { e.defendedThisRound = false;
+                gameState.enemyDefendCount[i] = 0; });
+            // 构建行动顺序
+            const initiative = [];
+            initiative.push({
+                type: 'player',
+                dex: gameState.player.stats.DEX,
+                name: '调查员(你)',
+                ref: gameState.player,
+            });
+            aliveEnemies.forEach((e, i) => {
+                const globalIdx = gameState.enemies.indexOf(e);
+                for (let a = 0; a < e.multiAttack; a++) {
+                    initiative.push({
+                        type: 'enemy',
+                        dex: e.stats.DEX,
+                        name: `${e.icon} ${e.name}#${globalIdx+1}`,
+                        ref: e,
+                        enemyIdx: globalIdx,
+                        attackNum: a,
+                    });
+                }
+            });
+            initiative.sort((a, b) => b.dex - a.dex);
+            gameState.battleInitiative = initiative;
+            gameState.battleCurrentIndex = 0;
+            addLog(`🔄 ====== 第 ${gameState.battleRound} 轮 ======`, 'system');
+            addLog(`📋 行动顺序: ${initiative.map(i=>i.name).join(' → ')}`, 'info');
+            processNextInitiative();
+        }
+
+        function processNextInitiative() {
+            if (gameState.paused) return;
+            if (gameState.phase !== 'battle') return;
+            // 检查战斗结束
+            const aliveEnemies = gameState.enemies.filter(e => e.alive);
+            if (aliveEnemies.length === 0) { endBattleVictory(); return; }
+            if (gameState.player.currentHP <= 0) { endBattleDefeat(); return; }
+            if (gameState.battleCurrentIndex >= gameState.battleInitiative.length) {
+                // 本轮结束
+                addLog(`🏁 第 ${gameState.battleRound} 轮结束`, 'system');
+                updateAllDisplays();
+                setTimeout(() => nextBattleRound(), 600);
+                return;
+            }
+            const actor = gameState.battleInitiative[gameState.battleCurrentIndex];
+            if (actor.type === 'player') {
+                // 玩家回合
+                actionPrompt.textContent = `第${gameState.battleRound}轮 - 你的回合！选择行动`;
+                showPlayerBattleActions();
+            } else {
+                // 敌人回合
+                if (!actor.ref.alive) {
+                    gameState.battleCurrentIndex++;
+                    processNextInitiative();
+                    return;
+                }
+                actionPrompt.textContent = `第${gameState.battleRound}轮 - ${actor.name} 行动中...`;
+                clearActionButtons();
+                setTimeout(() => enemyAct(actor), 500);
+            }
+        }
+
+        function showPlayerBattleActions() {
+            const p = gameState.player;
+            const wepData = WEAPON_DATA[p.equippedWeapon];
+            let html = '';
+            if (wepData && wepData.isRanged && p.inventory.weapons.includes(p.equippedWeapon) && wepData.ammo > 0) {
+                html +=
+                    `<button class="action-btn shoot-btn" onclick="window._playerShoot()">🔫 射击 (${wepData.name} ${wepData.damage})</button>`;
+            }
+            html +=
+                `<button class="action-btn attack-btn" onclick="window._playerMelee()">⚔ 近战攻击 (${wepData?wepData.damage:'1D3'})</button>`;
+            html += `<button class="action-btn defend-btn" onclick="window._playerDodgeStance()">🛡 闪避姿态</button>`;
+            html +=
+                `<button class="action-btn" onclick="window._playerChangeWeapon()">🔧 切换武器</button>`;
+            html +=
+                `<button class="action-btn" onclick="window._playerUseItem()">💊 使用医疗包(${p.inventory.items.filter(i=>i==='medkit').length||0}个)</button>`;
+            actionArea.innerHTML = html;
+            actionPrompt.textContent = `第${gameState.battleRound}轮 - 你的回合！`;
+            window._playerMelee = function() { playerMeleeAttack(); };
+            window._playerShoot = function() { playerShootAttack(); };
+            window._playerDodgeStance = function() { playerDodgeStance(); };
+            window._playerChangeWeapon = function() { playerChangeWeapon(); };
+            window._playerUseItem = function() { playerUseMedkit(); };
+        }
+
+        function clearActionButtons() {
+            actionArea.innerHTML = '';
+            delete window._playerMelee;
+            delete window._playerShoot;
+            delete window._playerDodgeStance;
+            delete window._playerChangeWeapon;
+            delete window._playerUseItem;
+        }
+
+        function advanceInitiative() {
+            gameState.battleCurrentIndex++;
+            setTimeout(() => processNextInitiative(), 300);
+        }
+
+        // ============ 玩家战斗动作 ============
+        function playerMeleeAttack() {
+            if (gameState.paused) return;
+            const p = gameState.player;
+            const wepData = WEAPON_DATA[p.equippedWeapon];
+            if (wepData && wepData.isRanged) {
+                // 使用远程武器近战视为临时棍棒
+            }
+            const aliveEnemies = gameState.enemies.filter(e => e.alive);
+            if (aliveEnemies.length === 0) { advanceInitiative(); return; }
+            // 选择目标（简化：攻击第一个存活敌人）
+            const target = aliveEnemies[0];
+            const targetIdx = gameState.enemies.indexOf(target);
+            const attSkill = wepData && WEAPON_DATA[p.equippedWeapon] && !wepData.isRanged ?
+                (p.skills[wepData.skill] || p.skills.brawl) : p.skills.brawl;
+            const attRoll = rollD100();
+            // 敌人选择闪避或反击
+            const enemyChoosesCounter = Math.random() < 0.5;
+            let defSkill, defRoll, result;
+            const defPenalty = target.defendedThisRound ? 1 : 0; // 寡不敌众奖励骰
+            if (enemyChoosesCounter) {
+                defSkill = target.skills.brawl;
+                defRoll = rollD100();
+                if (defPenalty > 0) {
+                    const reroll = rollD100();
+                    defRoll = Math.max(defRoll, reroll); // 惩罚骰取较高值
+                }
+                result = opposedCheck(attSkill, defSkill, attRoll, defRoll);
+                const attLvl = getSuccessLevel(attSkill, attRoll);
+                const defLvl = getSuccessLevel(defSkill, defRoll);
+                addLog(`⚔ 你使用${wepData?.name||'徒手'}攻击 ${target.icon}${target.name}！(掷骰:${attRoll}/${attSkill}% [${attLvl}])`,
+                    'info');
+                addLog(`👊 ${target.name}选择反击！格斗掷骰:${defRoll}/${defSkill}% [${defLvl}]${defPenalty>0?' (寡不敌众惩罚骰)':''}`,
+                    'info');
+                if (result === 'attacker_wins') {
+                    dealDamageToEnemy(target, targetIdx, attRoll, attSkill, wepData);
+                } else if (result === 'defender_wins') {
+                    dealDamageToPlayer(target, defRoll, defSkill, WEAPON_DATA[target.weapon]);
+                } else {
+                    // 平手：攻击者（玩家）命中
+                    addLog('🤝 平手！攻击方(你)命中！', 'info');
+                    dealDamageToEnemy(target, targetIdx, attRoll, attSkill, wepData);
+                }
+            } else {
+                defSkill = target.skills.dodge;
+                defRoll = rollD100();
+                if (defPenalty > 0) {
+                    const reroll = rollD100();
+                    defRoll = Math.max(defRoll, reroll);
+                }
+                result = opposedCheck(attSkill, defSkill, attRoll, defRoll);
+                const attLvl = getSuccessLevel(attSkill, attRoll);
+                const defLvl = getSuccessLevel(defSkill, defRoll);
+                addLog(`⚔ 你使用${wepData?.name||'徒手'}攻击 ${target.icon}${target.name}！(掷骰:${attRoll}/${attSkill}% [${attLvl}])`,
+                    'info');
+                addLog(`💨 ${target.name}选择闪避！闪避掷骰:${defRoll}/${defSkill}% [${defLvl}]${defPenalty>0?' (寡不敌众惩罚骰)':''}`,
+                    'info');
+                if (result === 'attacker_wins') {
+                    dealDamageToEnemy(target, targetIdx, attRoll, attSkill, wepData);
+                } else {
+                    addLog(`💨 ${target.name}成功闪避了你的攻击！`, 'info');
+                }
+            }
+            target.defendedThisRound = true;
+            gameState.enemyDefendCount[targetIdx] = (gameState.enemyDefendCount[targetIdx] || 0) + 1;
+            updateAllDisplays();
+            advanceInitiative();
+        }
+
+        function playerShootAttack() {
+            if (gameState.paused) return;
+            const p = gameState.player;
+            const wepData = WEAPON_DATA[p.equippedWeapon];
+            if (!wepData || !wepData.isRanged) { playerMeleeAttack(); return; }
+            const aliveEnemies = gameState.enemies.filter(e => e.alive);
+            if (aliveEnemies.length === 0) { advanceInitiative(); return; }
+            const target = aliveEnemies[0];
+            const targetIdx = gameState.enemies.indexOf(target);
+            const attSkill = p.skills[wepData.skill] || 25;
+            const attRoll = rollD100();
+            const attLvl = getSuccessLevel(attSkill, attRoll);
+            addLog(`🔫 你使用${wepData.name}射击 ${target.icon}${target.name}！(掷骰:${attRoll}/${attSkill}% [${attLvl}])`, 'info');
+            if (['critical', 'extreme', 'hard', 'normal'].includes(attLvl)) {
+                // 命中
+                let dmg = rollDamage(wepData.damage);
+                if (attLvl === 'extreme' || attLvl === 'critical') {
+                    dmg = wepData.baseDmg[1]; // 取最大伤害
+                    if (wepData.piercing) {
+                        const extraDmg = rollDamage(wepData.damage);
+                        dmg += extraDmg;
+                        addLog(`💥 贯穿！额外伤害+${extraDmg}！`, 'crit');
+                    }
+                    addLog(`🎯 极限命中！造成最大伤害！`, 'crit');
+                }
+                const armorVal = ARMOR_DATA[target.armor]?.value || 0;
+                const finalDmg = Math.max(1, dmg - armorVal);
+                target.currentHP = Math.max(0, target.currentHP - finalDmg);
+                addLog(`💥 命中！伤害=${dmg} - 护甲${armorVal} = ${finalDmg}点伤害！${target.name}剩余HP:${target.currentHP}/${target.maxHP}`,
+                    'damage');
+                if (target.currentHP <= 0) {
+                    target.alive = false;
+                    addLog(`💀 ${target.name}被击毙！`, 'crit');
+                }
+            } else {
+                addLog(`💨 射击未命中！`, 'info');
+            }
+            updateAllDisplays();
+            advanceInitiative();
+        }
+
+        function playerDodgeStance() {
+            gameState.player.defendedThisRound = true;
+            gameState.playerDefendedThisRound = true;
+            addLog('🛡 你进入闪避姿态，本轮后续敌人的近战攻击将获得惩罚骰。', 'info');
+            updateAllDisplays();
+            advanceInitiative();
+        }
+
+        function playerChangeWeapon() {
+            const p = gameState.player;
+            const available = p.inventory.weapons.filter(w => w !== p.equippedWeapon);
+            if (available.length === 0) {
+                addLog('⚠ 没有其他可用武器！', 'info');
+                showPlayerBattleActions();
+                return;
+            }
+            const newWep = available[0];
+            p.equippedWeapon = newWep;
+            gameState.selectedWeapon = newWep;
+            addLog(`🔧 切换武器为: ${WEAPON_DATA[newWep].name}`, 'info');
+            updateAllDisplays();
+            advanceInitiative();
+        }
+
+        function playerUseMedkit() {
+            const p = gameState.player;
+            const medkitIdx = p.inventory.items.indexOf('medkit');
+            if (medkitIdx < 0) {
+                addLog('⚠ 没有医疗包！', 'info');
+                showPlayerBattleActions();
+                return;
+            }
+            p.inventory.items.splice(medkitIdx, 1);
+            const heal = rollDice(1, 6) + 2;
+            p.currentHP = Math.min(p.maxHP, p.currentHP + heal);
+            addLog(`💊 使用医疗包，恢复${heal}点HP！当前HP:${p.currentHP}/${p.maxHP}`, 'success');
+            updateAllDisplays();
+            advanceInitiative();
+        }
+
+        // ============ 敌人行动 ============
+        function enemyAct(actor) {
+            if (gameState.paused) return;
+            if (!actor.ref.alive) { advanceInitiative(); return; }
+            const enemy = actor.ref;
+            const enemyIdx = actor.enemyIdx;
+            const p = gameState.player;
+            if (p.currentHP <= 0) { endBattleDefeat(); return; }
+            const wepData = WEAPON_DATA[enemy.weapon];
+            const attSkill = enemy.skills[wepData?.skill] || enemy.skills.brawl;
+            const attRoll = rollD100();
+            // 玩家防御选择（AI自动：优先闪避）
+            const playerDodges = true;
+            const defSkill = p.skills.dodge;
+            let defRoll = rollD100();
+            const defPenalty = p.defendedThisRound ? 1 : 0;
+            if (defPenalty > 0) {
+                const reroll = rollD100();
+                defRoll = Math.max(defRoll, reroll);
+            }
+            const result = opposedCheck(attSkill, defSkill, attRoll, defRoll);
+            const attLvl = getSuccessLevel(attSkill, attRoll);
+            const defLvl = getSuccessLevel(defSkill, defRoll);
+            addLog(`👹 ${actor.name}使用${wepData?.name||'徒手'}攻击你！(掷骰:${attRoll}/${attSkill}% [${attLvl}])`, 'info');
+            addLog(`💨 你选择闪避！闪避掷骰:${defRoll}/${defSkill}% [${defLvl}]${defPenalty>0?' (寡不敌众惩罚骰)':''}`, 'info');
+            if (result === 'attacker_wins') {
+                dealDamageToPlayer(enemy, attRoll, attSkill, wepData);
+            } else {
+                addLog(`✅ 你成功闪避了${actor.name}的攻击！`, 'success');
+            }
+            p.defendedThisRound = true;
+            gameState.playerDefendedThisRound = true;
+            updateAllDisplays();
+            advanceInitiative();
+        }
+
+        // ============ 伤害处理 ============
+        function dealDamageToEnemy(target, targetIdx, attRoll, attSkill, wepData) {
+            const attLvl = getSuccessLevel(attSkill, attRoll);
+            let dmg;
+            if (!wepData || wepData === WEAPON_DATA['fists'] || wepData.name === '徒手') {
+                dmg = rollDice(1, 3) + gameState.player.damageBonus;
+            } else {
+                dmg = rollDamage(wepData.damage) + (wepData.isRanged ? 0 : gameState.player.damageBonus);
+            }
+            dmg = Math.max(0, dmg);
+            if ((attLvl === 'extreme' || attLvl === 'critical') && wepData) {
+                const maxBase = wepData.baseDmg[1];
+                dmg = maxBase + (wepData.isRanged ? 0 : Math.max(0, gameState.player.damageBonus));
+                if (wepData.piercing) {
+                    const extraDmg = rollDamage(wepData.damage);
+                    dmg += extraDmg;
+                    addLog(`💥 贯穿攻击！额外伤害+${extraDmg}！`, 'crit');
+                }
+                addLog(`🎯 极限成功！伤害最大化！`, 'crit');
+            }
+            const armorVal = ARMOR_DATA[target.armor]?.value || 0;
+            const finalDmg = Math.max(1, dmg - armorVal);
+            target.currentHP = Math.max(0, target.currentHP - finalDmg);
+            addLog(`💥 命中！伤害=${dmg} - 护甲${armorVal} = ${finalDmg}点！${target.name}剩余HP:${target.currentHP}/${target.maxHP}`,
+                'damage');
+            if (target.currentHP <= 0) {
+                target.alive = false;
+                addLog(`💀 ${target.name}被击杀！`, 'crit');
+            }
+        }
+
+        function dealDamageToPlayer(enemy, attRoll, attSkill, wepData) {
+            const attLvl = getSuccessLevel(attSkill, attRoll);
+            let dmg;
+            if (!wepData || wepData === WEAPON_DATA['fists']) {
+                dmg = rollDice(1, 3) + enemy.damageBonus;
+            } else {
+                dmg = rollDamage(wepData.damage) + enemy.damageBonus;
+            }
+            dmg = Math.max(0, dmg);
+            if ((attLvl === 'extreme' || attLvl === 'critical') && wepData) {
+                dmg = wepData.baseDmg[1] + Math.max(0, enemy.damageBonus);
+                if (wepData.piercing) {
+                    dmg += rollDamage(wepData.damage);
+                    addLog(`💥 敌人贯穿攻击！`, 'crit');
+                }
+                addLog(`🎯 敌人极限成功！`, 'crit');
+            }
+            const armorVal = ARMOR_DATA[gameState.player.inventory.armor]?.value || 0;
+            const finalDmg = Math.max(1, dmg - armorVal);
+            gameState.player.currentHP = Math.max(0, gameState.player.currentHP - finalDmg);
+            addLog(`💔 被命中！伤害=${dmg} - 护甲${armorVal} = ${finalDmg}点！你的HP:${gameState.player.currentHP}/${gameState.player.maxHP}`,
+                'damage');
+            if (gameState.player.currentHP <= 0) {
+                addLog(`💀 你被击倒了...`, 'crit');
+            }
+        }
+
+        // ============ 战斗结束 ============
+        function endBattleVictory() {
+            gameState.phase = 'map';
+            gameState.enemies = [];
+            gameState.battleInitiative = [];
+            gameState.battleCurrentIndex = 0;
+            gameState.playerDefendedThisRound = false;
+            gameState.player.defendedThisRound = false;
+            gameState.enemyDefendCount = {};
+            setButtonsState(true, gameState.paused, 'map');
+            enemyPanel.style.display = 'none';
+            clearActionButtons();
+            // 计算奖励
+            const totalReward = gameState.enemies.reduce((sum, e) => sum + (e.alive ? 0 : e.reward), 0);
+            const bonusFromLoc = gameState.currentLocation ?
+                rollDice(1, gameState.currentLocation.bonusGold[1] - gameState.currentLocation.bonusGold[0] + 1) + gameState
+                .currentLocation.bonusGold[0] - 1 : 0;
+            const totalGold = totalReward + bonusFromLoc;
+            gameState.player.gold += totalGold;
+            addLog(`🏆 战斗胜利！获得 $${totalReward} (敌人掉落) + $${bonusFromLoc} (探索奖励) = $${totalGold}`, 'success');
+            addLog(`💰 当前金钱: $${gameState.player.gold}`, 'success');
+            // 随机掉落医疗包
+            if (Math.random() < 0.4) {
+                gameState.player.inventory.items.push('medkit');
+                addLog('🎁 获得了1个医疗包！', 'success');
+            }
+            gameState.player.currentHP = Math.min(gameState.player.maxHP, gameState.player.currentHP + Math.floor(gameState
+                .player.maxHP * 0.2));
+            addLog(`❤ 战斗后恢复部分HP: ${gameState.player.currentHP}/${gameState.player.maxHP}`, 'info');
+            updateAllDisplays();
+            actionPrompt.textContent = '战斗胜利！选择下一个行动';
+            goToMap();
+        }
+
+        function endBattleDefeat() {
+            gameState.phase = 'gameover';
+            gameState.running = false;
+            gameState.enemies = [];
+            gameState.battleInitiative = [];
+            setButtonsState(false, false, 'gameover');
+            enemyPanel.style.display = 'none';
+            clearActionButtons();
+            addLog('💀☠️ 你被击败了...调查员陷入了永恒的黑暗...', 'crit');
+            addLog('点击"开始"按钮重新开始新的调查。', 'system');
+            actionPrompt.textContent = '游戏结束 - 点击"开始"重新开始';
+            updateAllDisplays();
+            showGameOverDialog();
+        }
+
+        function showGameOverDialog() {
+            overlayContainer.innerHTML = `
+                <div class="dialog">
+                    <h2>💀 调查失败</h2>
+                    <p style="color:#c8bfb0;">黑暗的深渊吞噬了你...</p>
+                    <p style="color:#b0a080;">你的调查员在${gameState.battleRound}轮战斗中倒下。</p>
+                    <p style="color:#d4b860;">总运行次数: ${gameState.totalRuns}</p>
+                    <button class="close-btn" onclick="document.getElementById('overlayContainer').innerHTML=''; window._startNewAfterDefeat();">🔄 重新开始</button>
+                </div>
+            `;
+            window._startNewAfterDefeat = function() {
+                overlayContainer.innerHTML = '';
+                startNewGame();
+            };
+        }
+
+        function continueBattle() {
+            if (gameState.paused) return;
+            if (gameState.phase !== 'battle') return;
+            processNextInitiative();
+        }
+
+        // ============ 事件绑定 ============
+        btnStart.addEventListener('click', startNewGame);
+        btnPause.addEventListener('click', pauseGame);
+        btnEnd.addEventListener('click', endGame);
+        btnShop.addEventListener('click', goToShop);
+        btnMap.addEventListener('click', goToMap);
+
+        // ============ 初始化 ============
+        function init() {
+            loadRunCount();
+            setButtonsState(false, false, 'idle');
+            updateAllDisplays();
+            actionPrompt.textContent = '点击"开始"创建调查员并开始冒险';
+            gameStatus.textContent = '等待开始...';
+            enemyPanel.style.display = 'none';
+            equipmentPanel.style.display = 'none';
+            hpBarWrap.style.display = 'none';
+        }
+
+        init();
+        console.log('🐙 克苏鲁的呼唤 - 调查员战斗模拟 已就绪');
+        console.log('📜 基于COC 7版战斗规则 | 回合制对抗 | 百分骰系统');
+        console.log('💡 点击"开始"按钮创建角色，分配属性，购买装备，然后探索地图与敌人战斗！');
+    })();
+    </script>
+</body>
+</html>
